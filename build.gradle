@@ -66,15 +66,15 @@ dependencies {
     includeInJar "com.viaversion:viaaprilfools-common:4.2.4"
     includeInJar "net.raphimc:ViaBedrock:0.0.32-20261030.114258-1"
 
-    includeInJar "com.google.guava:guava:33.7.2-jre"
+    includeInJar "com.google.guava:guava:33.8.0-jre"
     includeInJar "com.google.code.gson:gson:2.15.0"
-    includeInJar "com.formdev:flatlaf:3.7.2"
-    includeInJar "com.formdev:flatlaf-extras:3.7.2"
-    includeInJar "org.apache.commons:commons-lang3:3.21.0"
+    includeInJar "com.formdev:flatlaf:3.8"
+    includeInJar "com.formdev:flatlaf-extras:3.8"
+    includeInJar "org.apache.commons:commons-lang3:3.22.0"
     includeInJar "commons-io:commons-io:2.22.0"
     includeInJar "org.apache.logging.log4j:log4j-core:2.26.1"
     includeInJar "org.apache.logging.log4j:log4j-slf4j2-impl:2.26.1"
-    includeInJar "org.jline:jansi:4.4.8"
+    includeInJar "org.jline:jansi:4.7.0"
     includeInJar("com.mojang:authlib:7.0.63") {
         exclude group: "org.slf4j", module: "slf4j-api"
     }
@@ -92,13 +92,13 @@ dependencies {
     includeInJar("net.raphimc.netminecraft:all:3.1.7") {
         exclude group: "com.google.code.gson", module: "gson"
     }
-    includeInJar("io.netty:netty-codec-haproxy:4.2.19.Final") {
+    includeInJar("io.netty:netty-codec-haproxy:4.2.21.Final") {
         transitive = false
     }
-    includeInJar("io.netty:netty-handler-proxy:4.2.19.Final") {
+    includeInJar("io.netty:netty-handler-proxy:4.2.21.Final") {
         transitive = false
     }
-    includeInJar("io.netty:netty-codec-socks:4.2.19.Final") {
+    includeInJar("io.netty:netty-codec-socks:4.2.21.Final") {
         transitive = false
     }
     includeInJar("net.raphimc:MinecraftAuth:5.0.3-20260923.192703-2") {
