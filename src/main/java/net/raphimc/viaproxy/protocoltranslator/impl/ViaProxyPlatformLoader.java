@@ -22,6 +22,9 @@ import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.platform.ViaPlatformLoader;
 import com.viaversion.viaversion.api.protocol.version.VersionProvider;
 import com.viaversion.viaversion.protocols.v1_8to1_9.provider.CompressionProvider;
+import com.viaversion.viaversion.protocols.v26_3to26_4.provider.ConnectionOptionsProvider;
+import com.viaversion.viaversion.protocols.v26_3to26_4.provider.KeyExchangeProvider;
+import com.viaversion.viaversion.protocols.v26_3to26_4.provider.LegacyKeyExchangeProvider;
 import net.raphimc.viabedrock.protocol.provider.NettyPipelineProvider;
 import net.raphimc.vialegacy.protocol.classic.c0_28_30toa1_0_15.provider.ClassicCustomCommandProvider;
 import net.raphimc.vialegacy.protocol.classic.c0_28_30toa1_0_15.provider.ClassicMpPassProvider;
@@ -40,6 +43,9 @@ public class ViaProxyPlatformLoader implements ViaPlatformLoader {
         // ViaVersion
         Via.getManager().getProviders().use(VersionProvider.class, new ViaProxyVersionProvider());
         Via.getManager().getProviders().use(CompressionProvider.class, new ViaProxyCompressionProvider());
+        Via.getManager().getProviders().use(ConnectionOptionsProvider.class, new ViaProxyConnectionOptionsProvider());
+        Via.getManager().getProviders().use(KeyExchangeProvider.class, new ViaProxyKeyExchangeProvider());
+        Via.getManager().getProviders().use(LegacyKeyExchangeProvider.class, new ViaProxyLegacyKeyExchangeProvider());
 
         // ViaBackwards
         Via.getManager().getProviders().use(TransferProvider.class, new ViaProxyTransferProvider());

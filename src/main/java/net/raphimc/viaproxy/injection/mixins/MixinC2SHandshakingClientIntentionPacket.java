@@ -30,4 +30,9 @@ public abstract class MixinC2SHandshakingClientIntentionPacket {
         return Short.MAX_VALUE;
     }
 
+    @ModifyConstant(method = "read", constant = @Constant(intValue = 1024))
+    private int allowLargerHostnames26_4(int constant) {
+        return Short.MAX_VALUE;
+    }
+
 }

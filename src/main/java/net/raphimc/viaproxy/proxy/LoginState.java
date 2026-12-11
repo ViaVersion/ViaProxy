@@ -21,6 +21,8 @@ public enum LoginState {
 
     FIRST_PACKET,
     SENT_HELLO,
-    SENT_KEY
+    SENT_KEY,
+    SENT_OPTIONS,
+    OPTIONS_APPLIED
 
 }
