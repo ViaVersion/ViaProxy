@@ -200,7 +200,7 @@ public class LoginPacketHandler extends PacketHandler {
                 final KeyPair keyPair = SessionKeys26_4.createKeyPair();
                 final SessionKeys26_4 sessionKeys = SessionKeys26_4.create(false, keyPair, this.proxyConnection.getLoginHelloPacket().name,
                         SessionKeys26_4.decodePublicKey(loginHelloPacket.publicKey), loginHelloPacket.serverId,
-                        this.proxyConnection.getClientVersion().getOriginalVersion(), loginHelloPacket.salt, loginHelloPacket.authenticate);
+                        this.proxyConnection.getServerVersion().getOriginalVersion(), loginHelloPacket.salt, loginHelloPacket.authenticate);
                 if (loginHelloPacket.authenticate) {
                     ExternalInterface.joinServer(sessionKeys.authenticationDigest(), this.proxyConnection);
                 }
