@@ -59,11 +59,11 @@ repositories {
 }
 
 dependencies {
-    includeInJar "com.viaversion:viaversion-common:5.13.2"
-    includeInJar "com.viaversion:viabackwards-common:5.13.2"
-    includeInJar "com.viaversion:viarewind-common:4.2.1"
-    includeInJar "net.raphimc:ViaLegacy:3.1.0"
-    includeInJar "com.viaversion:viaaprilfools-common:4.3.0"
+    includeInJar "com.viaversion:viaversion-common:5.13.3-SNAPSHOT"
+    includeInJar "com.viaversion:viabackwards-common:5.13.3-SNAPSHOT"
+    includeInJar "com.viaversion:viarewind-common:4.2.2-SNAPSHOT"
+    includeInJar "net.raphimc:ViaLegacy:3.1.1-SNAPSHOT"
+    includeInJar "com.viaversion:viaaprilfools-common:4.3.1-SNAPSHOT"
     includeInJar "net.raphimc:ViaBedrock:0.0.33-20261217.174653-2"
 
     includeInJar "com.google.guava:guava:33.8.0-jre"
