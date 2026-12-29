@@ -65,7 +65,7 @@ public class Proxy2ServerHandler extends SimpleChannelInboundHandler<Packet> {
                 return;
             }
         }
-        this.proxyConnection.getC2P().writeAndFlush(packet).addListeners(listeners.toArray(new ChannelFutureListener[0]));
+        this.proxyConnection.getC2P().writeAndFlush(packet).addListeners(listeners.toArray(ChannelFutureListener[]::new));
     }
 
     @Override

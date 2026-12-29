@@ -103,22 +103,22 @@ public class DownloadPopup extends JDialog {
                 int contentLength = con.getContentLength();
                 int current = 0;
                 File tempFile = File.createTempFile("ViaProxy-download", "");
-                InputStream is = con.getInputStream();
-                FileOutputStream fos = new FileOutputStream(tempFile);
-                byte[] buffer = new byte[1024 * 1024];
-                int len;
-                while ((len = is.read(buffer)) != -1) {
-                    if (this.downloadThread.isInterrupted()) throw new InterruptedException();
-                    fos.write(buffer, 0, len);
+                try (InputStream is = con.getInputStream();
+                     FileOutputStream fos = new FileOutputStream(tempFile)) {
+                    byte[] buffer = new byte[1024 * 1024];
+                    int len;
+                    while ((len = is.read(buffer)) != -1) {
+                        if (this.downloadThread.isInterrupted()) throw new InterruptedException();
+                        fos.write(buffer, 0, len);
 
-                    if (contentLength != -1) {
-                        current += len;
-                        this.progressBar.setValue((int) (100F / contentLength * current));
+                        if (contentLength != -1) {
+                            current += len;
+                            this.progressBar.setValue((int) (100F / contentLength * current));
+                        }
                     }
+                } finally {
+                    con.disconnect();
                 }
-                fos.close();
-                is.close();
-                con.disconnect();
 
                 Files.move(tempFile.toPath(), this.file.toPath(), StandardCopyOption.REPLACE_EXISTING);
 

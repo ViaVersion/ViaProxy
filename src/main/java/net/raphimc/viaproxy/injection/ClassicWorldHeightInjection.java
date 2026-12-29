@@ -32,6 +32,7 @@ import net.raphimc.vialegacy.protocol.classic.c0_28_30toa1_0_15.provider.Classic
 import net.raphimc.vialegacy.protocol.classic.c0_28_30toa1_0_15.storage.ClassicLevelStorage;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 
@@ -73,10 +74,9 @@ public class ClassicWorldHeightInjection {
                 wrapper.write(new ChunkType1_17(chunk.getSections().length), chunk);
 
                 final ClassicWorldHeightProvider heightProvider = Via.getManager().getProviders().get(ClassicWorldHeightProvider.class);
-                if (chunk.getSections().length < heightProvider.getMaxChunkSectionCount(wrapper.user())) { // Increase available sections to match new world height
-                    final ChunkSection[] newArray = new ChunkSection[heightProvider.getMaxChunkSectionCount(wrapper.user())];
-                    System.arraycopy(chunk.getSections(), 0, newArray, 0, chunk.getSections().length);
-                    chunk.setSections(newArray);
+                final int maxSections = heightProvider.getMaxChunkSectionCount(wrapper.user());
+                if (chunk.getSections().length < maxSections) {
+                    chunk.setSections(Arrays.copyOf(chunk.getSections(), maxSections, ChunkSection[].class));
                 }
 
                 final BitSet chunkMask = new BitSet();
@@ -85,8 +85,7 @@ public class ClassicWorldHeightInjection {
                 }
                 chunk.setChunkMask(chunkMask);
 
-                final int[] newBiomeData = new int[chunk.getSections().length * 4 * 4 * 4];
-                System.arraycopy(chunk.getBiomeData(), 0, newBiomeData, 0, chunk.getBiomeData().length);
+                final int[] newBiomeData = Arrays.copyOf(chunk.getBiomeData(), chunk.getSections().length * 4 * 4 * 4);
                 for (int i = 64; i < chunk.getSections().length * 4; i++) { // copy top layer of old biome data all the way to max world height
                     System.arraycopy(chunk.getBiomeData(), chunk.getBiomeData().length - 16, newBiomeData, i * 16, 16);
                 }
@@ -113,11 +112,7 @@ public class ClassicWorldHeightInjection {
                     final ClassicLevel level = wrapper.user().get(ClassicLevelStorage.class).getClassicLevel();
                     final ClassicWorldHeightProvider heightProvider = Via.getManager().getProviders().get(ClassicWorldHeightProvider.class);
 
-                    int sectionYCount = level.getSizeY() >> 4;
-                    if (level.getSizeY() % 16 != 0) sectionYCount++;
-                    if (sectionYCount > heightProvider.getMaxChunkSectionCount(wrapper.user())) {
-                        sectionYCount = heightProvider.getMaxChunkSectionCount(wrapper.user());
-                    }
+                    final int sectionYCount = Math.min((level.getSizeY() + 15) >> 4, heightProvider.getMaxChunkSectionCount(wrapper.user()));
 
                     final List<byte[]> lightArrays = new ArrayList<>();
                     while (wrapper.isReadable(Types.BYTE_ARRAY_PRIMITIVE, 0)) {

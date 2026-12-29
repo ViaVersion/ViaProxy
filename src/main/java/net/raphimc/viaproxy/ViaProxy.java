@@ -68,6 +68,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -258,8 +259,7 @@ public class ViaProxy {
             Logger.LOGGER.info("ViaProxy started successfully!");
         } else {
             if (useCLI) {
-                final String[] cliArgs = new String[args.length - 1];
-                System.arraycopy(args, 1, cliArgs, 0, cliArgs.length);
+                final String[] cliArgs = Arrays.copyOfRange(args, 1, args.length);
                 try {
                     ((ViaProxyCLIConfig) CONFIG).loadFromArguments(cliArgs);
                 } catch (Throwable e) {

@@ -18,6 +18,7 @@
 package net.raphimc.viaproxy.ui.impl;
 
 import net.lenni0451.commons.swing.GBC;
+import net.lenni0451.commons.unchecked.function.ThrowingFunction;
 import net.raphimc.minecraftauth.MinecraftAuth;
 import net.raphimc.minecraftauth.java.JavaAuthManager;
 import net.raphimc.minecraftauth.msa.model.MsaDeviceCode;
@@ -29,7 +30,6 @@ import net.raphimc.viaproxy.ui.I18n;
 import net.raphimc.viaproxy.ui.UITab;
 import net.raphimc.viaproxy.ui.ViaProxyWindow;
 import net.raphimc.viaproxy.ui.popups.AddAccountPopup;
-import net.raphimc.viaproxy.util.TFunction;
 
 import javax.swing.*;
 import java.awt.*;
@@ -247,7 +247,7 @@ public class AccountsTab extends UITab {
         ViaProxy.getSaveManager().save();
     }
 
-    private void handleLogin(final TFunction<Consumer<MsaDeviceCode>, Account> requestHandler) {
+    private void handleLogin(final ThrowingFunction<Consumer<MsaDeviceCode>, Account> requestHandler) {
         this.addThread = new Thread(() -> {
             try {
                 final Account account = requestHandler.apply(msaDeviceCode -> SwingUtilities.invokeLater(() -> new AddAccountPopup(this.viaProxyWindow, msaDeviceCode, popup -> this.addAccountPopup = popup, () -> {

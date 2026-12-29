@@ -108,7 +108,7 @@ public abstract class MixinBlockItemPacketRewriter1_20_5 extends ItemRewriter<Cl
                     if (suitableFor.length > 0) {
                         toolRules.add(new ToolRule(HolderSet.of(suitableFor), null, true));
                     }
-                    toolProperties.put(item, new ToolProperties(toolRules.toArray(new ToolRule[0]), defaultMiningSpeed, damagePerBlock));
+                    toolProperties.put(item, new ToolProperties(toolRules.toArray(ToolRule[]::new), defaultMiningSpeed, damagePerBlock));
                 }
                 this.toolDataChanges.put(version, toolProperties);
             }

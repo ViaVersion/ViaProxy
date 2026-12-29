@@ -17,6 +17,7 @@
  */
 package net.raphimc.viaproxy.cli.command;
 
+import com.google.common.collect.ObjectArrays;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.lenni0451.commons.brigadier.CommandBuilder;
 import net.raphimc.viaproxy.cli.command.executor.CommandExecutor;
@@ -28,9 +29,7 @@ public abstract class Command implements CommandBuilder<CommandExecutor> {
     private final String help;
 
     public Command(final String name, final String description, final String help, final String... aliases) {
-        this.names = new String[aliases.length + 1];
-        this.names[0] = name;
-        System.arraycopy(aliases, 0, this.names, 1, aliases.length);
+        this.names = ObjectArrays.concat(name, aliases);
         this.description = description;
         this.help = help;
     }

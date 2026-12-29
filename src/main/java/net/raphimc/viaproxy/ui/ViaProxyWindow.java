@@ -53,14 +53,11 @@ public class ViaProxyWindow extends JFrame {
     public final RealmsTab realmsTab = new RealmsTab(this);
     public final UISettingsTab uiSettingsTab = new UISettingsTab(this);
 
-    private ImageIcon icon;
-
     public ViaProxyWindow() {
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> showException(e));
         this.eventManager.register(this);
 
         this.setLookAndFeel();
-        this.loadIcons();
         this.initWindow();
         this.initTabs();
 
@@ -83,13 +80,9 @@ public class ViaProxyWindow extends JFrame {
         }
     }
 
-    private void loadIcons() {
-        this.icon = new ImageIcon(this.getClass().getClassLoader().getResource("assets/viaproxy/icons/icon.png"));
-    }
-
     private void initWindow() {
         this.setTitle("ViaProxy v" + ViaProxy.VERSION);
-        this.setIconImage(this.icon.getImage());
+        this.setIconImage(new ImageIcon(ViaProxyWindow.class.getResource("/assets/viaproxy/icons/icon.png")).getImage());
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.addWindowListener(new WindowAdapter() {
             @Override

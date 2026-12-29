@@ -49,9 +49,10 @@ public class SaveManager {
                 this.save();
             }
 
-            final FileReader reader = new FileReader(SAVE_FILE);
-            final JsonObject saveObject = GSON.fromJson(reader, JsonObject.class);
-            reader.close();
+            final JsonObject saveObject;
+            try (FileReader reader = new FileReader(SAVE_FILE)) {
+                saveObject = GSON.fromJson(reader, JsonObject.class);
+            }
 
             SaveMigrator.migrate(saveObject);
 
@@ -70,9 +71,7 @@ public class SaveManager {
                         }
                     });
 
-            for (Map.Entry<String, JsonElement> entry : saveObject.entrySet()) {
-                this.unknownSaves.put(entry.getKey(), entry.getValue());
-            }
+            this.unknownSaves.putAll(saveObject.asMap());
 
             this.save();
         } catch (Throwable e) {
@@ -100,9 +99,9 @@ public class SaveManager {
                         }
                     });
 
-            final FileWriter writer = new FileWriter(SAVE_FILE);
-            GSON.toJson(saveObject, writer);
-            writer.close();
+            try (FileWriter writer = new FileWriter(SAVE_FILE)) {
+                GSON.toJson(saveObject, writer);
+            }
         } catch (Throwable e) {
             Logger.LOGGER.error("Failed to save saves to file", e);
         }

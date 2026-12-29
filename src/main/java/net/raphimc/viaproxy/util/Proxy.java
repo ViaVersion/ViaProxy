@@ -23,6 +23,7 @@ import io.netty.handler.proxy.Socks4ProxyHandler;
 import io.netty.handler.proxy.Socks5ProxyHandler;
 import net.lenni0451.commons.httpclient.proxy.ProxyType;
 import net.lenni0451.commons.httpclient.utils.URLWrapper;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -45,7 +46,11 @@ public class Proxy {
     }
 
     public Proxy(final String protocol, final SocketAddress address, final String userInfo) {
-        this(protocol, address, userInfo != null ? userInfo.split(":", 2)[0] : null, userInfo != null ? (userInfo.split(":", 2).length > 1 ? userInfo.split(":", 2)[1] : null) : null);
+        this(protocol, address, userInfo == null ? ArrayUtils.EMPTY_STRING_ARRAY : userInfo.split(":", 2));
+    }
+
+    private Proxy(final String protocol, final SocketAddress address, final String[] credentials) {
+        this(protocol, address, ArrayUtils.get(credentials, 0), ArrayUtils.get(credentials, 1));
     }
 
     public Proxy(final String protocol, final SocketAddress address, final String username, final String password) {

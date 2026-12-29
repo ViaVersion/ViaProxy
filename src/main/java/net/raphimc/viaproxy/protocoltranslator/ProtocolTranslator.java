@@ -69,7 +69,7 @@ public class ProtocolTranslator {
     public static void init() {
         moveConfigs();
         patchConfigs();
-        final Supplier<?>[] additionalPlatformSuppliers = ViaProxy.EVENT_MANAGER.call(new ProtocolTranslatorInitEvent()).getPlatformSuppliers().toArray(new Supplier[0]);
+        final Supplier<?>[] additionalPlatformSuppliers = ViaProxy.EVENT_MANAGER.call(new ProtocolTranslatorInitEvent()).getPlatformSuppliers().toArray(Supplier<?>[]::new);
         ViaManagerImpl.initAndLoad(new ViaProxyViaVersionPlatform(), new ViaProxyInjector(), new ViaCommandHandler(false), new ViaProxyPlatformLoader(), () -> {
             if (Boolean.parseBoolean(System.getProperty("viaproxy.enableViaBackwards", "true"))) {
                 new ViaBackwardsPlatformImpl();

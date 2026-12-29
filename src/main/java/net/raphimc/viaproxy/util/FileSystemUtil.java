@@ -17,49 +17,39 @@
  */
 package net.raphimc.viaproxy.util;
 
+import com.google.common.collect.ImmutableMap;
+import com.google.common.io.MoreFiles;
+import org.apache.commons.io.function.Uncheck;
+
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.nio.file.*;
+import java.nio.file.FileSystemNotFoundException;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.function.Function;
 
 public class FileSystemUtil {
 
     public static Map<Path, byte[]> getFilesInDirectory(final String assetPath) throws IOException, URISyntaxException {
         final Path path = getPath(FileSystemUtil.class.getClassLoader().getResource(assetPath).toURI());
-        return getFilesInPath(path);
+        return MoreFiles.listFiles(path).stream()
+                .filter(Files::isRegularFile)
+                .sorted(Comparator.comparing(Path::toString))
+                .collect(ImmutableMap.toImmutableMap(Function.identity(), file -> Uncheck.apply(Files::readAllBytes, file)));
     }
 
     @SuppressWarnings({"DuplicateExpressions", "resource"})
     private static Path getPath(final URI uri) throws IOException {
         try {
-            return Paths.get(uri);
+            return Path.of(uri);
         } catch (final FileSystemNotFoundException e) {
             FileSystems.newFileSystem(uri, Collections.emptyMap());
-            return Paths.get(uri);
-        }
-    }
-
-    private static Map<Path, byte[]> getFilesInPath(final Path path) throws IOException {
-        try (Stream<Path> stream = Files.list(path)) {
-            return stream
-                    .filter(Files::isRegularFile)
-                    .sorted(Comparator.comparing(Path::toString))
-                    .collect(Collectors.toMap(f -> f, f -> {
-                        try {
-                            return Files.readAllBytes(f);
-                        } catch (final IOException e) {
-                            throw new UncheckedIOException(e);
-                        }
-                    }, (u, v) -> {
-                        throw new IllegalStateException("Duplicate key");
-                    }, LinkedHashMap::new));
+            return Path.of(uri);
         }
     }
 

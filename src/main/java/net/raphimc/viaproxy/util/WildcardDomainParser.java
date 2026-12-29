@@ -19,6 +19,8 @@ package net.raphimc.viaproxy.util;
 
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.raphimc.viaproxy.protocoltranslator.ProtocolTranslator;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import java.net.SocketAddress;
 import java.util.regex.Matcher;
@@ -31,14 +33,12 @@ public class WildcardDomainParser {
     public static ParsedDomain parseFormat1(final String address) {
         try {
             final String addressData = address.substring(0, address.toLowerCase().lastIndexOf(".viaproxy."));
-            final ArrayHelper arrayHelper = ArrayHelper.instanceOf(addressData.split(Pattern.quote("_")));
-            if (arrayHelper.getLength() < 3) {
-                return null;
-            }
-            final String versionString = arrayHelper.get(arrayHelper.getLength() - 1);
-            ProtocolVersion serverVersion = ProtocolVersionUtil.fromNameLenient(versionString);
-            final String connectAddress = arrayHelper.getAsString(0, arrayHelper.getLength() - 3, "_");
-            final int connectPort = arrayHelper.getInteger(arrayHelper.getLength() - 2);
+            final String[] parts = addressData.split("_");
+            if (parts.length < 3) return null;
+
+            final ProtocolVersion serverVersion = ProtocolVersionUtil.fromNameLenient(parts[parts.length - 1]);
+            final int connectPort = NumberUtils.toInt(parts[parts.length - 2]);
+            final String connectAddress = StringUtils.stripStart(StringUtils.join(parts, '_', 0, parts.length - 2), "_");
             return new ParsedDomain(AddressUtil.parse(connectAddress + ":" + connectPort, serverVersion), serverVersion);
         } catch (IllegalArgumentException | StringIndexOutOfBoundsException e) {
             return null;
@@ -55,12 +55,7 @@ public class WildcardDomainParser {
             final String connectAddress = matcher.group(1);
             final int connectPort = Integer.parseInt(matcher.group(2));
             final String versionString = matcher.group(3);
-            ProtocolVersion serverVersion;
-            if (versionString != null) { // Version part is optional
-                serverVersion = ProtocolVersionUtil.fromNameLenient(versionString);
-            } else { // Default to auto-detect
-                serverVersion = ProtocolTranslator.AUTO_DETECT_PROTOCOL;
-            }
+            final ProtocolVersion serverVersion = versionString != null ? ProtocolVersionUtil.fromNameLenient(versionString) : ProtocolTranslator.AUTO_DETECT_PROTOCOL;
             return new ParsedDomain(AddressUtil.parse(connectAddress + ":" + connectPort, serverVersion), serverVersion);
         } catch (IllegalArgumentException | StringIndexOutOfBoundsException e) {
             return null;

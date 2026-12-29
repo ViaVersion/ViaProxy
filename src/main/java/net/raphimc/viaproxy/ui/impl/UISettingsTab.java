@@ -47,7 +47,7 @@ public class UISettingsTab extends UITab {
             JLabel languageLabel = new JLabel(I18n.get("tab.ui_settings.language.label"));
             GBC.create(body).grid(0, gridy++).insets(BORDER_PADDING, BORDER_PADDING, 0, BORDER_PADDING).anchor(GBC.NORTHWEST).add(languageLabel);
 
-            JComboBox<String> language = new JComboBox<>(I18n.getAvailableLocales().toArray(new String[0]));
+            JComboBox<String> language = new JComboBox<>(I18n.getAvailableLocales().toArray(String[]::new));
             language.setRenderer(new DefaultListCellRenderer() {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {

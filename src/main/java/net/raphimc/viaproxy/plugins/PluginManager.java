@@ -95,7 +95,7 @@ public class PluginManager {
 
     private void loadAndScanJar(final File file) throws Throwable {
         final URL url = file.toURI().toURL();
-        final TransformerManager transformerManager = new TransformerManager(new LazyFileClassProvider(Collections.singletonList(file), this.rootClassProvider));
+        final TransformerManager transformerManager = new TransformerManager(new LazyFileClassProvider(List.of(file), this.rootClassProvider));
         final InjectionClassLoader classLoader = new InjectionClassLoader(transformerManager, PluginManager.class.getClassLoader(), url);
 
         try {

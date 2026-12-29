@@ -18,6 +18,7 @@
 package net.raphimc.viaproxy.plugins.events;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -26,9 +27,7 @@ public class ProtocolTranslatorInitEvent {
     private final List<Supplier<?>> additionalPlatformSuppliers = new ArrayList<>();
 
     public ProtocolTranslatorInitEvent(final Supplier<?>... additionalPlatformSuppliers) {
-        for (Supplier<?> platformSupplier : additionalPlatformSuppliers) {
-            this.registerPlatform(platformSupplier);
-        }
+        Collections.addAll(this.additionalPlatformSuppliers, additionalPlatformSuppliers);
     }
 
     public void registerPlatform(final Supplier<?> platformSupplier) {

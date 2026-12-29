@@ -107,7 +107,7 @@ public class GeneralTab extends UITab {
             JLabel serverVersionLabel = new JLabel(I18n.get("tab.general.server_version.label"));
             GBC.create(body).grid(0, gridy++).insets(BODY_BLOCK_PADDING, BORDER_PADDING, 0, 0).anchor(GBC.NORTHWEST).add(serverVersionLabel);
 
-            this.serverVersion = new JComboBox<>(ProtocolVersion.getReversedProtocols().toArray(new ProtocolVersion[0]));
+            this.serverVersion = new JComboBox<>(ProtocolVersion.getReversedProtocols().toArray(ProtocolVersion[]::new));
             this.serverVersion.setRenderer(new DefaultListCellRenderer() {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
@@ -223,8 +223,7 @@ public class GeneralTab extends UITab {
     }
 
     private void start() {
-        final Object selectedVersion = this.serverVersion.getSelectedItem();
-        if (!(selectedVersion instanceof ProtocolVersion)) {
+        if (!(this.serverVersion.getSelectedItem() instanceof ProtocolVersion serverVersion)) {
             ViaProxyWindow.showError(I18n.get("tab.general.error.no_server_version_selected"));
             return;
         }
@@ -241,7 +240,6 @@ public class GeneralTab extends UITab {
 
         new Thread(() -> {
             final String serverAddress = this.serverAddress.getText().trim();
-            final ProtocolVersion serverVersion = (ProtocolVersion) this.serverVersion.getSelectedItem();
             final String bindAddress = this.viaProxyWindow.advancedTab.bindAddress.getText().trim();
             final ViaProxyConfig.AuthMethod authMethod = (ViaProxyConfig.AuthMethod) this.authMethod.getSelectedItem();
             final String proxyUrl = this.viaProxyWindow.advancedTab.proxy.getText().trim();

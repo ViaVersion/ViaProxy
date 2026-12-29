@@ -25,27 +25,26 @@ import net.raphimc.viaproxy.saves.AbstractSave;
 import javax.swing.*;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class UISave extends AbstractSave {
 
-    private final Map<String, String> values;
+    private final Map<String, String> values = new HashMap<>();
 
     public UISave() {
         super("ui");
-
-        this.values = new HashMap<>();
     }
 
     @Override
     public void load(JsonElement jsonElement) {
         this.values.clear();
-        for (Map.Entry<String, JsonElement> entry : jsonElement.getAsJsonObject().entrySet()) this.values.put(entry.getKey(), entry.getValue().getAsString());
+        jsonElement.getAsJsonObject().asMap().forEach((key, value) -> this.values.put(key, value.getAsString()));
     }
 
     @Override
     public JsonElement save() {
-        JsonObject jsonObject = new JsonObject();
-        for (Map.Entry<String, String> entry : this.values.entrySet()) jsonObject.addProperty(entry.getKey(), entry.getValue());
+        final JsonObject jsonObject = new JsonObject();
+        this.values.forEach(jsonObject::addProperty);
         return jsonObject;
     }
 
@@ -58,60 +57,45 @@ public class UISave extends AbstractSave {
     }
 
     public void loadTextField(final String key, final JTextField textField) {
-        if (this.values.containsKey(key)) {
-            try {
-                String value = this.values.get(key);
-                if (value != null) textField.setText(value);
-            } catch (Throwable ignored) {
-            }
-        }
+        this.loadValue(key, value -> {
+            if (value != null) textField.setText(value);
+        });
     }
 
     public void loadComboBox(final String key, final JComboBox<?> comboBox) {
-        if (this.values.containsKey(key)) {
-            try {
-                int index = Integer.parseInt(this.values.get(key));
-                if (index >= 0 && index < comboBox.getItemCount()) comboBox.setSelectedIndex(index);
-            } catch (Throwable ignored) {
-            }
-        }
+        this.loadValue(key, value -> {
+            final int index = Integer.parseInt(value);
+            if (index >= 0 && index < comboBox.getItemCount()) comboBox.setSelectedIndex(index);
+        });
     }
 
     public void loadComboBoxProtocolVersion(final String key, final JComboBox<ProtocolVersion> comboBox) {
-        if (this.values.containsKey(key)) {
-            try {
-                String value = this.values.get(key);
-                ProtocolVersion version = ProtocolVersion.getClosest(value);
-                if (version != null) {
-                    comboBox.setSelectedItem(version);
-                }
-            } catch (Throwable ignored) {
-            }
-        }
+        this.loadValue(key, value -> {
+            final ProtocolVersion version = ProtocolVersion.getClosest(value);
+            if (version != null) comboBox.setSelectedItem(version);
+        });
     }
 
     public void loadSpinner(final String key, final JSpinner spinner) {
-        if (this.values.containsKey(key)) {
-            try {
-                Integer value = Integer.valueOf(this.values.get(key));
-                if (spinner.getModel() instanceof SpinnerNumberModel) {
-                    SpinnerNumberModel model = (SpinnerNumberModel) spinner.getModel();
-                    Comparable<Integer> minimum = (Comparable<Integer>) model.getMinimum();
-                    Comparable<Integer> maximum = (Comparable<Integer>) model.getMaximum();
-                    if (minimum.compareTo(value) <= 0 && maximum.compareTo(value) >= 0) spinner.setValue(value);
-                } else {
-                    spinner.setValue(value);
-                }
-            } catch (Throwable ignored) {
+        this.loadValue(key, value -> {
+            final Integer number = Integer.valueOf(value);
+            if (spinner.getModel() instanceof SpinnerNumberModel model) {
+                final Comparable<Integer> minimum = (Comparable<Integer>) model.getMinimum();
+                final Comparable<Integer> maximum = (Comparable<Integer>) model.getMaximum();
+                if (minimum.compareTo(number) > 0 || maximum.compareTo(number) < 0) return;
             }
-        }
+            spinner.setValue(number);
+        });
     }
 
     public void loadCheckBox(final String key, final JCheckBox checkBox) {
+        this.loadValue(key, value -> checkBox.setSelected(Boolean.parseBoolean(value)));
+    }
+
+    private void loadValue(final String key, final Consumer<String> setter) {
         if (this.values.containsKey(key)) {
             try {
-                boolean value = Boolean.parseBoolean(this.values.get(key));
-                checkBox.setSelected(value);
+                setter.accept(this.values.get(key));
             } catch (Throwable ignored) {
             }
         }

@@ -37,6 +37,7 @@ import net.raphimc.viaproxy.util.logging.Logger;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -48,9 +49,7 @@ public class RealmsTab extends UITab {
     static {
         ProtocolVersion latestVersion = null;
         ProtocolVersion latestSnapshotVersion = null;
-        final List<ProtocolVersion> supportedVersions = ProtocolVersion.getProtocols();
-        for (int i = supportedVersions.size() - 1; i >= 0; i--) {
-            final ProtocolVersion version = supportedVersions.get(i);
+        for (ProtocolVersion version : ProtocolVersion.getReversedProtocols()) {
             if (version.getVersionType() != VersionType.RELEASE) continue;
             if (version.isSnapshot() && latestSnapshotVersion == null) {
                 latestSnapshotVersion = version;
@@ -184,13 +183,7 @@ public class RealmsTab extends UITab {
     }
 
     private void addRealms(final JPanel parent, final JavaRealmsService realmsService, final List<RealmsServer> servers) {
-        servers.sort((o1, o2) -> {
-            boolean o1Compatible = o1.isCompatible() && !o1.isExpired();
-            boolean o2Compatible = o2.isCompatible() && !o2.isExpired();
-            if (o1Compatible && !o2Compatible) return -1;
-            if (!o1Compatible && o2Compatible) return 1;
-            return 0;
-        });
+        servers.sort(Comparator.comparing(server -> !server.isCompatible() || server.isExpired()));
         for (RealmsServer server : servers) {
             final JPanel panel = new JPanel();
             panel.setLayout(new GridBagLayout());

@@ -24,26 +24,19 @@ import io.netty.channel.unix.DomainSocketAddress;
 import io.netty.handler.codec.haproxy.*;
 
 import java.net.*;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class HAProxyUtil {
 
     public static HAProxyMessage createMessage(final Channel sourceChannel, final Channel targetChannel, final ProtocolVersion clientVersion) {
-        final List<HAProxyTLV> tlvs = new ArrayList<>();
-        if (clientVersion != null) {
-            tlvs.add(new HAProxyTLV((byte) 0xE0, Unpooled.buffer().writeInt(clientVersion.getOriginalVersion())));
-        }
+        final List<HAProxyTLV> tlvs = clientVersion == null ? List.of() : List.of(new HAProxyTLV((byte) 0xE0, Unpooled.buffer().writeInt(clientVersion.getOriginalVersion())));
 
         if (sourceChannel.remoteAddress() instanceof InetSocketAddress sourceAddress && targetChannel.remoteAddress() instanceof InetSocketAddress targetAddress) {
-            final HAProxyProxiedProtocol protocol = sourceAddress.getAddress() instanceof Inet4Address ? HAProxyProxiedProtocol.TCP4 : HAProxyProxiedProtocol.TCP6;
+            final boolean ipv4 = sourceAddress.getAddress() instanceof Inet4Address;
+            final HAProxyProxiedProtocol protocol = ipv4 ? HAProxyProxiedProtocol.TCP4 : HAProxyProxiedProtocol.TCP6;
             final String sourceAddressString = sourceAddress.getAddress().getHostAddress();
-            final String targetAddressString;
-            if (protocol.addressFamily().equals(HAProxyProxiedProtocol.AddressFamily.AF_IPv4)) {
-                targetAddressString = getInetAddress(targetAddress.getHostString(), Inet4Address.class).getHostAddress();
-            } else {
-                targetAddressString = getInetAddress(targetAddress.getHostString(), Inet6Address.class).getHostAddress();
-            }
+            final String targetAddressString = getInetAddress(targetAddress.getHostString(), ipv4 ? Inet4Address.class : Inet6Address.class).getHostAddress();
 
             return new HAProxyMessage(HAProxyProtocolVersion.V2, HAProxyCommand.PROXY, protocol, sourceAddressString, targetAddressString, sourceAddress.getPort(), targetAddress.getPort(), tlvs);
         } else if (targetChannel.remoteAddress() instanceof DomainSocketAddress targetAddress) {
@@ -53,18 +46,12 @@ public class HAProxyUtil {
         }
     }
 
-    private static <T extends InetAddress> T getInetAddress(final String host, final Class<T> addressClass) {
+    private static InetAddress getInetAddress(final String host, final Class<? extends InetAddress> addressClass) {
         try {
-            final InetAddress[] addresses = InetAddress.getAllByName(host);
-            for (InetAddress addr : addresses) {
-                if (addressClass.isInstance(addr)) {
-                    return (T) addr;
-                }
-            }
+            return Arrays.stream(InetAddress.getAllByName(host)).filter(addressClass::isInstance).findFirst().orElseThrow();
         } catch (UnknownHostException e) {
             throw new RuntimeException(e);
         }
-        return null;
     }
 
 }

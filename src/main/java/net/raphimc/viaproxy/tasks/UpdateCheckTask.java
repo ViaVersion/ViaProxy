@@ -17,7 +17,6 @@
  */
 package net.raphimc.viaproxy.tasks;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -31,9 +30,10 @@ import net.raphimc.viaproxy.util.logging.Logger;
 
 import javax.swing.*;
 import java.io.File;
-import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 import static net.raphimc.viaproxy.ViaProxy.VERSION;
 
@@ -57,14 +57,13 @@ public class UpdateCheckTask implements Runnable {
             con.setConnectTimeout(5000);
             con.setReadTimeout(5000);
 
-            InputStream in = con.getInputStream();
-            byte[] bytes = new byte[1024];
-            int read;
-            StringBuilder builder = new StringBuilder();
-            while ((read = in.read(bytes)) != -1) builder.append(new String(bytes, 0, read));
-            con.disconnect();
+            final JsonObject object;
+            try (InputStreamReader reader = new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8)) {
+                object = JsonParser.parseReader(reader).getAsJsonObject();
+            } finally {
+                con.disconnect();
+            }
 
-            JsonObject object = JsonParser.parseString(builder.toString()).getAsJsonObject();
             String latestVersion = object.get("tag_name").getAsString().substring(1);
             boolean updateAvailable;
             try {
@@ -79,17 +78,15 @@ public class UpdateCheckTask implements Runnable {
                 Logger.LOGGER.warn("You are running an outdated version of ViaProxy! Latest version: {}", latestVersion);
                 if (this.hasUI && JarUtil.getJarFile().isPresent()) {
                     final boolean runsJava8 = System.getProperty("java.version").startsWith("1.8");
-                    JsonArray assets = object.getAsJsonArray("assets");
-                    boolean found = false;
-                    for (JsonElement asset : assets) {
-                        JsonObject assetObject = asset.getAsJsonObject();
-                        if ((this.isMainViaProxyJar(object, assetObject) && !runsJava8) || this.isJava8ViaProxyJar(object, assetObject) && runsJava8) {
-                            found = true;
-                            SwingUtilities.invokeLater(() -> this.showUpdateQuestion(assetObject.get("name").getAsString(), assetObject.get("browser_download_url").getAsString(), latestVersion));
-                            break;
+                    final String jarName = object.get("name").getAsString() + (runsJava8 ? "+java8.jar" : ".jar");
+                    for (JsonElement asset : object.getAsJsonArray("assets")) {
+                        final JsonObject assetObject = asset.getAsJsonObject();
+                        if (jarName.equals(assetObject.get("name").getAsString())) {
+                            SwingUtilities.invokeLater(() -> this.showUpdateQuestion(jarName, assetObject.get("browser_download_url").getAsString(), latestVersion));
+                            return;
                         }
                     }
-                    if (!found) SwingUtilities.invokeLater(() -> this.showUpdateWarning(latestVersion));
+                    SwingUtilities.invokeLater(() -> this.showUpdateWarning(latestVersion));
                 }
             }
         } catch (Throwable ignored) {
@@ -120,14 +117,6 @@ public class UpdateCheckTask implements Runnable {
                 }
             });
         }
-    }
-
-    private boolean isMainViaProxyJar(final JsonObject root, final JsonObject assetObject) {
-        return assetObject.get("name").getAsString().equals(root.get("name").getAsString() + ".jar");
-    }
-
-    private boolean isJava8ViaProxyJar(final JsonObject root, final JsonObject assetObject) {
-        return assetObject.get("name").getAsString().equals(root.get("name").getAsString() + "+java8.jar");
     }
 
 }

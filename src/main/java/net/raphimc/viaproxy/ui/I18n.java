@@ -17,20 +17,19 @@
  */
 package net.raphimc.viaproxy.ui;
 
+import com.google.common.collect.ImmutableMap;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.util.FileSystemUtil;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class I18n {
 
     private static final String DEFAULT_LOCALE = "en_US";
-    private static Map<String, Properties> LOCALES = new LinkedHashMap<>();
+    private static final Map<String, Properties> LOCALES;
     private static String currentLocale;
 
     static {
@@ -38,32 +37,27 @@ public class I18n {
             throw new IllegalStateException("ViaProxy is not yet initialized");
         }
 
+        final ImmutableMap.Builder<String, Properties> locales = ImmutableMap.builder();
         try {
             for (Map.Entry<Path, byte[]> entry : FileSystemUtil.getFilesInDirectory("assets/viaproxy/language").entrySet()) {
                 final Properties properties = new Properties();
-                properties.load(new InputStreamReader(new ByteArrayInputStream(entry.getValue()), StandardCharsets.UTF_8));
+                properties.load(new StringReader(new String(entry.getValue(), StandardCharsets.UTF_8)));
                 if (properties.isEmpty()) continue;
-                LOCALES.put(entry.getKey().getFileName().toString().replace(".properties", ""), properties);
+                locales.put(entry.getKey().getFileName().toString().replace(".properties", ""), properties);
             }
         } catch (Throwable e) {
             throw new RuntimeException("Failed to load translations", e);
         }
-        LOCALES = LOCALES.entrySet().stream()
-                .sorted(Comparator.comparing(e -> e.getValue().getProperty("language.name")))
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (oldValue, newValue) -> newValue, LinkedHashMap::new));
+        LOCALES = locales.orderEntriesByValue(Comparator.comparing(properties -> properties.getProperty("language.name"))).build();
 
         currentLocale = ViaProxy.getSaveManager().uiSave.get("locale");
         if (currentLocale == null || !LOCALES.containsKey(currentLocale)) {
-            final String systemLocale = Locale.getDefault().getLanguage() + '_' + Locale.getDefault().getCountry();
+            final String languagePrefix = Locale.getDefault().getLanguage() + '_';
+            final String systemLocale = languagePrefix + Locale.getDefault().getCountry();
             if (LOCALES.containsKey(systemLocale)) {
                 currentLocale = systemLocale;
             } else {
-                for (Map.Entry<String, Properties> entry : LOCALES.entrySet()) {
-                    if (entry.getKey().startsWith(Locale.getDefault().getLanguage() + '_')) {
-                        currentLocale = entry.getKey();
-                        break;
-                    }
-                }
+                currentLocale = LOCALES.keySet().stream().filter(key -> key.startsWith(languagePrefix)).findFirst().orElse(currentLocale);
             }
         }
 
@@ -84,18 +78,9 @@ public class I18n {
     }
 
     public static String getSpecific(final String locale, final String key) {
-        Properties properties = LOCALES.get(locale);
-        if (properties == null) {
-            properties = LOCALES.get(DEFAULT_LOCALE);
-        }
-        String value = properties.getProperty(key);
-        if (value == null) {
-            value = LOCALES.get(DEFAULT_LOCALE).getProperty(key);
-        }
-        if (value == null) {
-            return "Missing translation for key: " + key;
-        }
-        return value;
+        final Properties defaults = LOCALES.get(DEFAULT_LOCALE);
+        final String value = LOCALES.getOrDefault(locale, defaults).getProperty(key);
+        return value != null ? value : defaults.getProperty(key, "Missing translation for key: " + key);
     }
 
     public static String getCurrentLocale() {

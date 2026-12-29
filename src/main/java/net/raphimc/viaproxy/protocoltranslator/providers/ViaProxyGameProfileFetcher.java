@@ -17,14 +17,12 @@
  */
 package net.raphimc.viaproxy.protocoltranslator.providers;
 
-import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.yggdrasil.ProfileNotFoundException;
 import com.mojang.authlib.yggdrasil.ProfileResult;
 import com.viaversion.viaversion.api.minecraft.GameProfile;
 import net.raphimc.vialegacy.protocol.release.r1_7_6_10tor1_8.provider.GameProfileFetcher;
 import net.raphimc.viaproxy.proxy.external_interface.AuthLibServices;
 
-import java.util.Map;
 import java.util.UUID;
 
 public class ViaProxyGameProfileFetcher extends GameProfileFetcher {
@@ -42,11 +40,9 @@ public class ViaProxyGameProfileFetcher extends GameProfileFetcher {
         }
 
         final com.mojang.authlib.GameProfile gameProfile = result.profile();
-        final GameProfile.Property[] properties = new GameProfile.Property[gameProfile.properties().size()];
-        int i = 0;
-        for (Map.Entry<String, Property> entry : gameProfile.properties().entries()) {
-            properties[i++] = new GameProfile.Property(entry.getValue().name(), entry.getValue().value(), entry.getValue().signature());
-        }
+        final GameProfile.Property[] properties = gameProfile.properties().values().stream()
+                .map(property -> new GameProfile.Property(property.name(), property.value(), property.signature()))
+                .toArray(GameProfile.Property[]::new);
         return new GameProfile(gameProfile.name(), gameProfile.id(), properties);
     }
 

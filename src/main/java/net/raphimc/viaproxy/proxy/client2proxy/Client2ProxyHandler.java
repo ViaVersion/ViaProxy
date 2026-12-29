@@ -47,7 +47,10 @@ import net.raphimc.viaproxy.proxy.session.DummyProxyConnection;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 import net.raphimc.viaproxy.proxy.session.UserOptions;
 import net.raphimc.viaproxy.proxy.util.*;
-import net.raphimc.viaproxy.util.*;
+import net.raphimc.viaproxy.util.AddressUtil;
+import net.raphimc.viaproxy.util.ProtocolVersionUtil;
+import net.raphimc.viaproxy.util.StatusPingUtil;
+import net.raphimc.viaproxy.util.WildcardDomainParser;
 import net.raphimc.viaproxy.util.logging.Logger;
 
 import java.net.InetSocketAddress;
@@ -170,12 +173,12 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
                 this.proxyConnection.kickClient("§cWrong domain syntax! §6Please use:\n§7address_port_version.viaproxy.hostname");
             }
         } else if (ViaProxy.getConfig().getFrontend().getWildcardDomainHandling() == ViaProxyConfig.WildcardDomainHandling.INTERNAL) {
-            final ArrayHelper arrayHelper = ArrayHelper.instanceOf(handshakeParts[0].split("\7"));
-            handshakeParts[0] = arrayHelper.get(0); // Restore the original address
-            final String versionString = arrayHelper.get(2);
-            serverVersion = ProtocolVersionUtil.fromNameLenient(versionString);
+            final String[] parts = handshakeParts[0].split("\7");
+            if (parts.length < 3) throw CloseAndReturn.INSTANCE;
+            handshakeParts[0] = parts[0]; // Restore the original address
+            serverVersion = ProtocolVersionUtil.fromNameLenient(parts[2]);
             if (serverVersion == null) throw CloseAndReturn.INSTANCE;
-            serverAddress = AddressUtil.parse(arrayHelper.get(1), serverVersion);
+            serverAddress = AddressUtil.parse(parts[1], serverVersion);
         }
 
         if (packet.intendedState.getConnectionState() == ConnectionState.LOGIN && TransferDataHolder.hasTempRedirect(this.proxyConnection.getC2P())) {
