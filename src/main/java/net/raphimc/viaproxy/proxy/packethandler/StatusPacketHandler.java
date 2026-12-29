@@ -34,7 +34,7 @@ import java.util.List;
 
 public class StatusPacketHandler extends PacketHandler {
 
-    private static String FAVICON_BASE_64;
+    private static volatile Favicon cachedFavicon;
 
     public StatusPacketHandler(ProxyConnection proxyConnection) {
         super(proxyConnection);
@@ -50,18 +50,21 @@ public class StatusPacketHandler extends PacketHandler {
                 if (!ViaProxy.getConfig().getFrontend().getMotd().getDescription().isBlank()) {
                     obj.addProperty("description", ViaProxy.getConfig().getFrontend().getMotd().getDescription());
                 }
-                if (!ViaProxy.getConfig().getFrontend().getMotd().getFaviconPath().isBlank()) {
-                    if (FAVICON_BASE_64 == null) {
+                final String path = ViaProxy.getConfig().getFrontend().getMotd().getFaviconPath();
+                if (!path.isBlank()) {
+                    Favicon favicon = cachedFavicon;
+                    if (favicon == null || !path.equals(favicon.path())) {
                         try {
-                            final byte[] faviconBytes = Files.readAllBytes(new File(ViaProxy.getCwd(), ViaProxy.getConfig().getFrontend().getMotd().getFaviconPath()).toPath());
-                            FAVICON_BASE_64 = "data:image/png;base64," + Base64.getEncoder().encodeToString(faviconBytes);
+                            final byte[] faviconBytes = Files.readAllBytes(new File(ViaProxy.getCwd(), path).toPath());
+                            favicon = new Favicon(path, "data:image/png;base64," + Base64.getEncoder().encodeToString(faviconBytes));
                         } catch (Throwable e) {
-                            Logger.LOGGER.error("Failed to load custom favicon from path: {}", ViaProxy.getConfig().getFrontend().getMotd().getFaviconPath(), e);
-                            FAVICON_BASE_64 = "";
+                            Logger.LOGGER.error("Failed to load custom favicon from path: {}", path, e);
+                            favicon = new Favicon(path, "");
                         }
+                        cachedFavicon = favicon;
                     }
-                    if (!FAVICON_BASE_64.isBlank()) {
-                        obj.addProperty("favicon", FAVICON_BASE_64);
+                    if (!favicon.data().isBlank()) {
+                        obj.addProperty("favicon", favicon.data());
                     }
                 }
                 statusResponsePacket.statusJson = obj.toString();
@@ -70,6 +73,9 @@ public class StatusPacketHandler extends PacketHandler {
         }
 
         return true;
+    }
+
+    private record Favicon(String path, String data) {
     }
 
 }
