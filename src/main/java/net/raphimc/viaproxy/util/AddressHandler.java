@@ -15,19 +15,23 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-package net.raphimc.viaproxy.util.address;
+package net.raphimc.viaproxy.util;
 
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
+import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 
-public class NetherNetLanAddress extends InetSocketAddress implements NetherNetAddress {
+import java.net.SocketAddress;
 
-    public NetherNetLanAddress(final InetAddress addr, final int port) {
-        super(addr, port);
+/**
+ * Return null to delegate to the next handler. The target version may be unknown (null).
+ */
+public interface AddressHandler {
+
+    default SocketAddress parse(final String address, final ProtocolVersion version) {
+        return null;
     }
 
-    public NetherNetLanAddress(final String hostname, final int port) {
-        super(hostname, port);
+    default String format(final SocketAddress address) {
+        return null;
     }
 
 }

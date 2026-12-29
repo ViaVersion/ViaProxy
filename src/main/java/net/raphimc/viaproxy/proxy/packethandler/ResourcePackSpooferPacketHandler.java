@@ -25,7 +25,6 @@ import net.raphimc.netminecraft.packet.impl.common.S2CResourcePackPopPacket;
 import net.raphimc.netminecraft.packet.impl.common.S2CResourcePackPushPacket;
 import net.raphimc.netminecraft.packet.impl.configuration.C2SConfigResourcePackPacket;
 import net.raphimc.netminecraft.packet.impl.play.C2SPlayResourcePackPacket;
-import net.raphimc.viabedrock.protocol.data.enums.java.generated.ResourcePackAction;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 
 import java.util.HashSet;
@@ -34,6 +33,9 @@ import java.util.Set;
 import java.util.UUID;
 
 public class ResourcePackSpooferPacketHandler extends PacketHandler {
+
+    private static final int SUCCESSFULLY_LOADED = 0;
+    private static final int ACCEPTED = 3;
 
     private final Set<UUID> resourcePacks = new HashSet<>();
 
@@ -45,9 +47,9 @@ public class ResourcePackSpooferPacketHandler extends PacketHandler {
     public boolean handleP2S(Packet packet, List<ChannelFutureListener> listeners) {
         if (packet instanceof S2CResourcePackPushPacket resourcePackPushPacket) {
             this.resourcePacks.add(resourcePackPushPacket.packId);
-            this.sendResponse(resourcePackPushPacket.packId, null, ResourcePackAction.ACCEPTED.ordinal());
+            this.sendResponse(resourcePackPushPacket.packId, null, ACCEPTED);
             for (UUID resourcePack : this.resourcePacks) {
-                this.sendResponse(resourcePack, null, ResourcePackAction.SUCCESSFULLY_LOADED.ordinal());
+                this.sendResponse(resourcePack, null, SUCCESSFULLY_LOADED);
             }
             return false;
         } else if (packet instanceof S2CResourcePackPopPacket resourcePackPopPacket) {
@@ -57,12 +59,12 @@ public class ResourcePackSpooferPacketHandler extends PacketHandler {
                 this.resourcePacks.clear();
             }
             for (UUID resourcePack : this.resourcePacks) {
-                this.sendResponse(resourcePack, null, ResourcePackAction.SUCCESSFULLY_LOADED.ordinal());
+                this.sendResponse(resourcePack, null, SUCCESSFULLY_LOADED);
             }
             return false;
         } else if (packet instanceof S2CResourcePackPacket resourcePackPacket) {
-            this.sendResponse(null, resourcePackPacket.hash, ResourcePackAction.ACCEPTED.ordinal());
-            this.sendResponse(null, resourcePackPacket.hash, ResourcePackAction.SUCCESSFULLY_LOADED.ordinal());
+            this.sendResponse(null, resourcePackPacket.hash, ACCEPTED);
+            this.sendResponse(null, resourcePackPacket.hash, SUCCESSFULLY_LOADED);
             return false;
         }
 

@@ -31,6 +31,7 @@ import net.raphimc.viaproxy.util.logging.Logger;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 public class AccountsSave extends AbstractSave {
 
@@ -53,10 +54,15 @@ public class AccountsSave extends AbstractSave {
                 final String type = jsonObject.get("accountType").getAsString();
                 final Class<?> clazz = Classes.find(type, true, classLoaders);
 
-                final Account account = (Account) clazz.getConstructor(JsonObject.class).newInstance(jsonObject);
+                final Account account = (Account) clazz.getConstructor(JsonObject.class).newInstance(jsonObject.deepCopy());
                 this.accounts.add(account);
             } catch (Throwable e) {
-                Logger.LOGGER.error("Failed to load an account", e);
+                if (e instanceof ClassNotFoundException) {
+                    Logger.LOGGER.warn("Account type {} is unavailable", e.getMessage());
+                } else {
+                    Logger.LOGGER.error("Failed to load account {}", this.accounts.size(), e);
+                }
+                this.accounts.add(new UnavailableAccount(element));
             }
         }
     }
@@ -65,6 +71,10 @@ public class AccountsSave extends AbstractSave {
     public JsonElement save() {
         final JsonArray array = new JsonArray();
         for (Account account : this.accounts) {
+            if (account instanceof UnavailableAccount unavailable) {
+                array.add(unavailable.data);
+                continue;
+            }
             final JsonObject jsonObject = account.toJson();
             jsonObject.addProperty("accountType", account.getClass().getName());
             array.add(jsonObject);
@@ -94,6 +104,36 @@ public class AccountsSave extends AbstractSave {
 
     public List<Account> getAccounts() {
         return Collections.unmodifiableList(this.accounts);
+    }
+
+    private static final class UnavailableAccount extends Account {
+
+        private final JsonElement data;
+
+        private UnavailableAccount(final JsonElement data) {
+            this.data = data;
+        }
+
+        @Override
+        public JsonObject toJson() {
+            return this.data.getAsJsonObject().deepCopy();
+        }
+
+        @Override
+        public String getName() {
+            throw new IllegalStateException("Cannot use an unavailable account");
+        }
+
+        @Override
+        public UUID getUUID() {
+            throw new IllegalStateException("Cannot use an unavailable account");
+        }
+
+        @Override
+        public String getDisplayString() {
+            return "Unavailable (Check installed plugins)";
+        }
+
     }
 
 }

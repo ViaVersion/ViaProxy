@@ -12,7 +12,7 @@ For a full user guide go to the [Usage for Players](#usage-for-players-gui) sect
 - Classic (c0.0.15 - c0.30 including [CPE](https://wiki.vg/Classic_Protocol_Extension))
 - April Fools (3D Shareware, 20w14infinite, 25w14craftmine)
 - Combat Snapshots (Combat Test 8c)
-- Bedrock Edition 1.26.70 (WIP, [Many features are missing](https://github.com/RaphiMC/ViaBedrock#features))
+- Bedrock Edition (Requires the [ViaBedrock plugin](https://github.com/ViaVersionAddons/ViaBedrock))
 
 ## Supported Client versions
 - Release (1.7.2 - 26.4.1)
@@ -73,14 +73,13 @@ where ``/path/to/run`` is the path where the ViaProxy data should be stored and 
 7. Have fun!
 
 ### Configuring the protocol translation
-To change ViaProxy settings you can check out the ``viaproxy.yml`` config file. Most of the settings are configurable via the GUI.  
-To change the protocol translation settings/features you can look into the ``ViaLoader`` folder.
-You will find 5 config files there:
+To change ViaProxy settings you can check out the ``viaproxy.yml`` config file. Most of the settings here are also configurable via the GUI.  
+To change the protocol translation settings you can check out the Via* library config files:
 - viaversion.yml (ViaVersion)
 - viabackwards.yml (ViaBackwards)
 - viarewind.yml (ViaRewind)
 - vialegacy.yml (ViaLegacy)
-- viabedrock.yml (ViaBedrock)
+- viaaprilfools.yml (ViaAprilFools)
 
 ### Developer Plugin API
 ViaProxy has a plugin API which allows you to extend and modify the behavior of ViaProxy.  

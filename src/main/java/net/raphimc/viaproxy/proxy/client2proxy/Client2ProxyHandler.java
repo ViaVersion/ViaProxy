@@ -19,7 +19,6 @@ package net.raphimc.viaproxy.proxy.client2proxy;
 
 import com.google.common.collect.Lists;
 import com.google.common.net.HostAndPort;
-import com.google.gson.Gson;
 import com.viaversion.viabackwards.protocol.v1_20_5to1_20_3.storage.CookieStorage;
 import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
@@ -29,14 +28,10 @@ import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import net.lenni0451.mcping.ServerAddress;
-import net.lenni0451.mcping.responses.MCPingResponse;
 import net.raphimc.netminecraft.constants.ConnectionState;
 import net.raphimc.netminecraft.constants.IntendedState;
 import net.raphimc.netminecraft.packet.Packet;
 import net.raphimc.netminecraft.packet.impl.handshaking.C2SHandshakingClientIntentionPacket;
-import net.raphimc.netminecraft.packet.impl.status.S2CStatusPongResponsePacket;
-import net.raphimc.netminecraft.packet.impl.status.S2CStatusResponsePacket;
-import net.raphimc.viabedrock.api.BedrockProtocolVersion;
 import net.raphimc.vialegacy.api.LegacyProtocolVersion;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.plugins.events.ConnectEvent;
@@ -48,7 +43,6 @@ import net.raphimc.viaproxy.protocoltranslator.viaproxy.ViaProxyConfig;
 import net.raphimc.viaproxy.proxy.packethandler.*;
 import net.raphimc.viaproxy.proxy.proxy2server.Proxy2ServerChannelInitializer;
 import net.raphimc.viaproxy.proxy.proxy2server.Proxy2ServerHandler;
-import net.raphimc.viaproxy.proxy.session.BedrockProxyConnection;
 import net.raphimc.viaproxy.proxy.session.DummyProxyConnection;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 import net.raphimc.viaproxy.proxy.session.UserOptions;
@@ -207,21 +201,9 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
 
         ChannelUtil.disableAutoRead(this.proxyConnection.getC2P());
 
-        final boolean isJavaBetaPing = packet.intendedState.getConnectionState() == ConnectionState.STATUS && serverVersion.olderThanOrEqualTo(LegacyProtocolVersion.b1_7tob1_7_3) && !ViaProxy.getConfig().getBackend().shouldAllowBetaPinging();
-        final boolean isBedrockPing = packet.intendedState.getConnectionState() == ConnectionState.STATUS && serverVersion.equals(BedrockProtocolVersion.BEDROCK_LATEST);
-        if (isJavaBetaPing || isBedrockPing) {
+        if (!ViaProxy.getConfig().getBackend().shouldAllowBetaPinging() && serverVersion.olderThanOrEqualTo(LegacyProtocolVersion.b1_7tob1_7_3) && packet.intendedState.getConnectionState() == ConnectionState.STATUS) {
             if (!ViaProxy.getConfig().getFrontend().getMotd().getDescription().isBlank()) {
                 this.proxyConnection.kickClient(ViaProxy.getConfig().getFrontend().getMotd().getDescription());
-            } else if (isBedrockPing) {
-                StatusPingUtil.pingBedrockNetherNetHttp(serverAddress).thenAccept(response -> {
-                    final MCPingResponse javaResponse = StatusPingUtil.convertToJavaPingResponse(response);
-                    javaResponse.version.protocol = clientVersion.getOriginalVersion();
-                    this.proxyConnection.getC2P().writeAndFlush(new S2CStatusResponsePacket(new Gson().toJson(javaResponse))).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-                    this.proxyConnection.getC2P().writeAndFlush(new S2CStatusPongResponsePacket(0)).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
-                }).exceptionally(t -> {
-                    this.proxyConnection.kickClient("§cPing failed: " + t.getClass().getSimpleName() + "\n§c" + t.getMessage());
-                    return null;
-                });
             } else {
                 this.proxyConnection.kickClient("§7ViaProxy is running!\n§7Connect to join the configured server");
             }
@@ -245,12 +227,7 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
 
     private void connect(final SocketAddress serverAddress, final ProtocolVersion serverVersion, final ProtocolVersion clientVersion, final IntendedState intendedState, final HostAndPort clientHandshakeAddress, final UserOptions userOptions, final String[] handshakeParts) {
         final Supplier<ChannelHandler> handlerSupplier = () -> ViaProxy.EVENT_MANAGER.call(new Proxy2ServerHandlerCreationEvent(new Proxy2ServerHandler(), false)).getHandler();
-        final ProxyConnection proxyConnection;
-        if (serverVersion.equals(BedrockProtocolVersion.BEDROCK_LATEST)) {
-            proxyConnection = new BedrockProxyConnection(new Proxy2ServerChannelInitializer(handlerSupplier), this.proxyConnection.getC2P());
-        } else {
-            proxyConnection = new ProxyConnection(new Proxy2ServerChannelInitializer(handlerSupplier), this.proxyConnection.getC2P());
-        }
+        final ProxyConnection proxyConnection = new ProxyConnection(new Proxy2ServerChannelInitializer(handlerSupplier), this.proxyConnection.getC2P());
         this.proxyConnection = ViaProxy.EVENT_MANAGER.call(new ProxySessionCreationEvent<>(proxyConnection, false)).getProxySession();
         this.proxyConnection.getC2P().attr(ProxyConnection.PROXY_CONNECTION_ATTRIBUTE_KEY).set(this.proxyConnection);
         this.proxyConnection.setClientVersion(clientVersion);
@@ -295,7 +272,10 @@ public class Client2ProxyHandler extends SimpleChannelInboundHandler<Packet> {
         if (ViaProxy.getConfig().getFrontend().shouldLogClientStatusRequests() || intendedState != IntendedState.STATUS) {
             Logger.u_info("connect", this.proxyConnection, "[" + clientVersion.getName() + " <-> " + serverVersion.getName() + "] Connecting to " + AddressUtil.toString(serverAddress));
         }
-        ViaProxy.EVENT_MANAGER.call(new ConnectEvent(this.proxyConnection));
+        if (ViaProxy.EVENT_MANAGER.call(new ConnectEvent(this.proxyConnection)).isCancelled()) {
+            ChannelUtil.restoreAutoRead(this.proxyConnection.getC2P());
+            return;
+        }
 
         final int handshakePort;
         if (ViaProxy.getConfig().getProxy().shouldRewriteHandshakePacket()) {

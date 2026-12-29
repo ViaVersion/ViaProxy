@@ -28,8 +28,6 @@ import com.viaversion.viaversion.commands.ViaCommandHandler;
 import com.viaversion.viaversion.protocols.v1_20_3to1_20_5.Protocol1_20_3To1_20_5;
 import net.lenni0451.classtransform.utils.log.Logger;
 import net.lenni0451.reflect.Classes;
-import net.raphimc.viabedrock.ViaBedrockPlatformImpl;
-import net.raphimc.viabedrock.api.BedrockProtocolVersion;
 import net.raphimc.vialegacy.api.LegacyProtocolVersion;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.plugins.events.ProtocolTranslatorInitEvent;
@@ -88,11 +86,6 @@ public class ProtocolTranslator {
                 new ViaAprilFoolsPlatformImpl();
             } else {
                 Classes.ensureInitialized(AprilFoolsProtocolVersion.class); // Register the versions to avoid crashes when using the API
-            }
-            if (Boolean.parseBoolean(System.getProperty("viaproxy.enableViaBedrock", "true"))) {
-                new ViaBedrockPlatformImpl();
-            } else {
-                Classes.ensureInitialized(BedrockProtocolVersion.class); // Register the versions to avoid crashes when using the API
             }
             for (Supplier<?> platformSupplier : additionalPlatformSuppliers) {
                 platformSupplier.get();

@@ -21,7 +21,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.raphimc.minecraftauth.util.MinecraftAuth4To5Migrator;
-import net.raphimc.viaproxy.saves.impl.accounts.BedrockAccount;
 import net.raphimc.viaproxy.saves.impl.accounts.MicrosoftAccount;
 import net.raphimc.viaproxy.util.logging.Logger;
 
@@ -38,9 +37,6 @@ public class SaveMigrator {
                     final JsonObject newAccountObject;
                     if (MicrosoftAccount.class.getName().equals(type)) {
                         newAccountObject = MinecraftAuth4To5Migrator.migrateJavaSave(oldAccountObject);
-                        newAccountObject.addProperty("accountType", type);
-                    } else if (BedrockAccount.class.getName().equals(type)) {
-                        newAccountObject = MinecraftAuth4To5Migrator.migrateBedrockSave(oldAccountObject);
                         newAccountObject.addProperty("accountType", type);
                     } else {
                         newAccountObject = oldAccountObject;

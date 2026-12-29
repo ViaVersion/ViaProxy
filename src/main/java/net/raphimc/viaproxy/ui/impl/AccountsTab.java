@@ -19,14 +19,11 @@ package net.raphimc.viaproxy.ui.impl;
 
 import net.lenni0451.commons.swing.GBC;
 import net.raphimc.minecraftauth.MinecraftAuth;
-import net.raphimc.minecraftauth.bedrock.BedrockAuthManager;
 import net.raphimc.minecraftauth.java.JavaAuthManager;
 import net.raphimc.minecraftauth.msa.model.MsaDeviceCode;
 import net.raphimc.minecraftauth.msa.service.impl.DeviceCodeMsaAuthService;
-import net.raphimc.viabedrock.protocol.data.ProtocolConstants;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.saves.impl.accounts.Account;
-import net.raphimc.viaproxy.saves.impl.accounts.BedrockAccount;
 import net.raphimc.viaproxy.saves.impl.accounts.MicrosoftAccount;
 import net.raphimc.viaproxy.ui.I18n;
 import net.raphimc.viaproxy.ui.UITab;
@@ -50,7 +47,6 @@ public class AccountsTab extends UITab {
 
     private JList<Account> accountsList;
     private JButton addMicrosoftAccountButton;
-    private JButton addBedrockAccountButton;
 
     private AddAccountPopup addAccountPopup;
     private Thread addThread;
@@ -160,7 +156,7 @@ public class AccountsTab extends UITab {
         }
         {
             final JPanel addButtons = new JPanel();
-            addButtons.setLayout(new GridLayout(1, 3, BORDER_PADDING, 0));
+            addButtons.setLayout(new GridLayout(1, 0, BORDER_PADDING, 0));
             {
                 JButton addOfflineAccountButton = new JButton(I18n.get("tab.accounts.add_offline.label"));
                 addOfflineAccountButton.addActionListener(event -> {
@@ -180,14 +176,6 @@ public class AccountsTab extends UITab {
                     this.handleLogin(msaDeviceCodeConsumer -> new MicrosoftAccount(JavaAuthManager.create(MinecraftAuth.createHttpClient()).login(DeviceCodeMsaAuthService::new, msaDeviceCodeConsumer)));
                 });
                 addButtons.add(this.addMicrosoftAccountButton);
-            }
-            {
-                this.addBedrockAccountButton = new JButton(I18n.get("tab.accounts.add_bedrock.label"));
-                this.addBedrockAccountButton.addActionListener(event -> {
-                    this.addBedrockAccountButton.setEnabled(false);
-                    this.handleLogin(msaDeviceCodeConsumer -> new BedrockAccount(BedrockAuthManager.create(MinecraftAuth.createHttpClient(), ProtocolConstants.BEDROCK_VERSION_NAME).login(DeviceCodeMsaAuthService::new, msaDeviceCodeConsumer)));
-                });
-                addButtons.add(this.addBedrockAccountButton);
             }
 
             JPanel border = new JPanel();
@@ -214,7 +202,6 @@ public class AccountsTab extends UITab {
             this.addAccountPopup = null;
         }
         this.addMicrosoftAccountButton.setEnabled(true);
-        this.addBedrockAccountButton.setEnabled(true);
     }
 
     private void addAccount(final Account account) {

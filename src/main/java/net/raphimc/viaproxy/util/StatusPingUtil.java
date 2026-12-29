@@ -20,14 +20,10 @@ package net.raphimc.viaproxy.util;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.lenni0451.mcping.MCPing;
 import net.lenni0451.mcping.pings.sockets.impl.factories.SocketChannelSocketFactory;
-import net.lenni0451.mcping.responses.BedrockNethernetPingResponse;
-import net.lenni0451.mcping.responses.IPingResponse;
-import net.lenni0451.mcping.responses.MCPingResponse;
 import net.raphimc.viaproxy.ViaProxy;
 
 import java.net.SocketAddress;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Stream;
 
 public class StatusPingUtil {
 
@@ -57,36 +53,6 @@ public class StatusPingUtil {
                         throw new RuntimeException("Unable to detect the server version\nServer sent an invalid protocol id: " + response.version.protocol + " (" + response.version.name + "§r)");
                     }
                 });
-    }
-
-    public static CompletableFuture<BedrockNethernetPingResponse> pingBedrockNetherNetHttp(final SocketAddress serverAddress) {
-        return MCPing
-                .pingBedrockNethernet()
-                .address(AddressUtil.toJ16UnixSocketAddress(serverAddress))
-                .noResolve()
-                .timeout(ViaProxy.getConfig().getBackend().getConnectTimeout() / 2, ViaProxy.getConfig().getBackend().getConnectTimeout() / 2)
-                .getAsync();
-    }
-
-    public static MCPingResponse convertToJavaPingResponse(final IPingResponse response) {
-        if (response instanceof MCPingResponse javaResponse) {
-            return javaResponse;
-        }
-        final MCPingResponse javaResponse = new MCPingResponse();
-        javaResponse.description = response.getMotd();
-        javaResponse.version = new MCPingResponse.Version();
-        javaResponse.version.name = response.getVersionName();
-        javaResponse.version.protocol = response.getProtocolId();
-        javaResponse.players = new MCPingResponse.Players();
-        javaResponse.players.online = response.getOnlinePlayers();
-        javaResponse.players.max = response.getMaxPlayers();
-        javaResponse.players.sample = Stream.concat(response.getSample().stream(), Stream.of("Ping: " + response.getPing() + "ms")).map(sample -> {
-            final MCPingResponse.Players.Player player = new MCPingResponse.Players.Player();
-            player.name = sample;
-            player.id = "00000000-0000-0000-0000-000000000000";
-            return player;
-        }).toArray(MCPingResponse.Players.Player[]::new);
-        return javaResponse;
     }
 
 }

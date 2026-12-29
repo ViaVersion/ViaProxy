@@ -19,18 +19,14 @@ package net.raphimc.viaproxy.cli.command.impl;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.raphimc.minecraftauth.MinecraftAuth;
-import net.raphimc.minecraftauth.bedrock.BedrockAuthManager;
 import net.raphimc.minecraftauth.java.JavaAuthManager;
 import net.raphimc.minecraftauth.msa.model.MsaDeviceCode;
 import net.raphimc.minecraftauth.msa.service.impl.DeviceCodeMsaAuthService;
-import net.raphimc.viabedrock.protocol.data.ProtocolConstants;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.cli.command.Command;
 import net.raphimc.viaproxy.cli.command.executor.CommandExecutor;
 import net.raphimc.viaproxy.saves.impl.accounts.Account;
-import net.raphimc.viaproxy.saves.impl.accounts.BedrockAccount;
 import net.raphimc.viaproxy.saves.impl.accounts.MicrosoftAccount;
-import net.raphimc.viaproxy.util.TFunction;
 
 import java.util.List;
 import java.util.concurrent.TimeoutException;
@@ -44,7 +40,7 @@ import static com.mojang.brigadier.arguments.StringArgumentType.string;
 public class AccountCommand extends Command {
 
     public AccountCommand() {
-        super("account", "Manage the account list and the currently selected account", "account list/select <index>/deselect/add (offline <name>/microsoft/bedrock)/remove <index>");
+        super("account", "Manage the account list and the currently selected account", "account list/select <index>/deselect/add (offline <name>/microsoft)/remove <index>");
     }
 
     @Override
@@ -91,10 +87,23 @@ public class AccountCommand extends Command {
                     return 1;
                 })))
                 .then(literal("microsoft").executes(ctx -> {
-                    return this.handleLogin(ctx.getSource(), msaDeviceCodeConsumer -> new MicrosoftAccount(JavaAuthManager.create(MinecraftAuth.createHttpClient()).login(DeviceCodeMsaAuthService::new, msaDeviceCodeConsumer)));
-                }))
-                .then(literal("bedrock").executes(ctx -> {
-                    return this.handleLogin(ctx.getSource(), msaDeviceCodeConsumer -> new BedrockAccount(BedrockAuthManager.create(MinecraftAuth.createHttpClient(), ProtocolConstants.BEDROCK_VERSION_NAME).login(DeviceCodeMsaAuthService::new, msaDeviceCodeConsumer)));
+                    final CommandExecutor source = ctx.getSource();
+                    try {
+                        Account account = new MicrosoftAccount(JavaAuthManager.create(MinecraftAuth.createHttpClient()).login(DeviceCodeMsaAuthService::new, (Consumer<MsaDeviceCode>) code -> {
+                            source.sendMessage("Please open your browser and visit " + code.getDirectVerificationUri() + " and login with your Microsoft account.");
+                            source.sendMessage("If the code is not inserted automatically, please enter the code: " + code.getUserCode() + ".");
+                        }));
+                        ViaProxy.getSaveManager().accountsSave.addAccount(account);
+                        ViaProxy.getSaveManager().save();
+                        return 1;
+                    } catch (InterruptedException ignored) {
+                    } catch (TimeoutException e) {
+                        source.sendMessage("The authentication process timed out.");
+                    } catch (Throwable t) {
+                        source.sendMessage("An error occurred while trying to authenticate: " + t.getMessage());
+                        t.printStackTrace();
+                    }
+                    return 0;
                 }))
         );
         builder.then(literal("remove").then(argument("index", integer(0)).executes(ctx -> {
@@ -117,25 +126,6 @@ public class AccountCommand extends Command {
             ctx.getSource().sendMessage("Removed account " + index + ": " + account.getDisplayString() + ".");
             return 1;
         })));
-    }
-
-    private int handleLogin(final CommandExecutor source, final TFunction<Consumer<MsaDeviceCode>, Account> requestHandler) {
-        try {
-            Account account = requestHandler.apply(code -> {
-                source.sendMessage("Please open your browser and visit " + code.getDirectVerificationUri() + " and login with your Microsoft account.");
-                source.sendMessage("If the code is not inserted automatically, please enter the code: " + code.getUserCode() + ".");
-            });
-            ViaProxy.getSaveManager().accountsSave.addAccount(account);
-            ViaProxy.getSaveManager().save();
-            return 1;
-        } catch (InterruptedException ignored) {
-        } catch (TimeoutException e) {
-            source.sendMessage("The authentication process timed out.");
-        } catch (Throwable t) {
-            source.sendMessage("An error occurred while trying to authenticate: " + t.getMessage());
-            t.printStackTrace();
-        }
-        return 0;
     }
 
 }

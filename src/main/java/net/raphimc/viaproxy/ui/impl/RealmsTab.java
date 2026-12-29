@@ -26,14 +26,9 @@ import net.raphimc.minecraftauth.MinecraftAuth;
 import net.raphimc.minecraftauth.extra.realms.exception.RealmsRequestException;
 import net.raphimc.minecraftauth.extra.realms.model.RealmsJoinInformation;
 import net.raphimc.minecraftauth.extra.realms.model.RealmsServer;
-import net.raphimc.minecraftauth.extra.realms.service.RealmsService;
-import net.raphimc.minecraftauth.extra.realms.service.impl.BedrockRealmsService;
 import net.raphimc.minecraftauth.extra.realms.service.impl.JavaRealmsService;
-import net.raphimc.viabedrock.api.BedrockProtocolVersion;
-import net.raphimc.viabedrock.protocol.data.ProtocolConstants;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.saves.impl.accounts.Account;
-import net.raphimc.viaproxy.saves.impl.accounts.BedrockAccount;
 import net.raphimc.viaproxy.saves.impl.accounts.MicrosoftAccount;
 import net.raphimc.viaproxy.ui.I18n;
 import net.raphimc.viaproxy.ui.UITab;
@@ -111,9 +106,6 @@ public class RealmsTab extends UITab {
                         if (this.currentAccount instanceof MicrosoftAccount account) {
                             final JavaRealmsService realmsService = new JavaRealmsService(MinecraftAuth.createHttpClient(), Iterables.getLast(this.currentSelectedJavaVersion.getIncludedVersions()), account.getAuthManager().getMinecraftToken(), account.getAuthManager().getMinecraftProfile());
                             this.loadRealms(realmsService, body, statusLabel);
-                        } else if (this.currentAccount instanceof BedrockAccount account) {
-                            final BedrockRealmsService realmsService = new BedrockRealmsService(MinecraftAuth.createHttpClient(), ProtocolConstants.BEDROCK_VERSION_NAME, account.getAuthManager().getRealmsXstsToken());
-                            this.loadRealms(realmsService, body, statusLabel);
                         } else {
                             statusLabel.setText(I18n.get("tab.realms.unsupported_account"));
                         }
@@ -130,7 +122,7 @@ public class RealmsTab extends UITab {
         contentPane.add(body, BorderLayout.NORTH);
     }
 
-    private void loadRealms(final RealmsService realmsService, final JPanel body, final JLabel statusLabel) {
+    private void loadRealms(final JavaRealmsService realmsService, final JPanel body, final JLabel statusLabel) {
         statusLabel.setText(I18n.get("tab.realms.availability_check"));
 
         realmsService.isCompatibleAsync().thenAccept(state -> {
@@ -138,7 +130,7 @@ public class RealmsTab extends UITab {
                 SwingUtilities.invokeLater(() -> statusLabel.setText(I18n.get("tab.realms.loading_worlds")));
                 realmsService.getWorldsAsync().thenAccept(servers -> SwingUtilities.invokeLater(() -> {
                     body.remove(statusLabel);
-                    this.addHeader(body, realmsService instanceof JavaRealmsService);
+                    this.addHeader(body);
                     final JPanel realmsPanel = new JPanel();
                     realmsPanel.setLayout(new VerticalLayout(5, 5));
                     if (servers.isEmpty()) {
@@ -173,9 +165,9 @@ public class RealmsTab extends UITab {
         });
     }
 
-    private void addHeader(final JPanel parent, final boolean showType) {
+    private void addHeader(final JPanel parent) {
         GBC.create(parent).grid(0, 0).weightx(1).insets(5, 5, 5, 5).fill(GBC.HORIZONTAL).add(new JLabel(I18n.get("tab.realms.account", this.currentAccount.getDisplayString())));
-        if (showType && LATEST_JAVA_SNAPSHOT != null) {
+        if (LATEST_JAVA_SNAPSHOT != null) {
             JComboBox<String> type = new JComboBox<>();
             type.addItem(I18n.get("tab.realms.release"));
             type.addItem(I18n.get("tab.realms.snapshot"));
@@ -191,7 +183,7 @@ public class RealmsTab extends UITab {
         }
     }
 
-    private void addRealms(final JPanel parent, final RealmsService realmsService, final List<RealmsServer> servers) {
+    private void addRealms(final JPanel parent, final JavaRealmsService realmsService, final List<RealmsServer> servers) {
         servers.sort((o1, o2) -> {
             boolean o1Compatible = o1.isCompatible() && !o1.isExpired();
             boolean o2Compatible = o2.isCompatible() && !o2.isExpired();
@@ -226,21 +218,18 @@ public class RealmsTab extends UITab {
                 realmsService.joinWorldAsync(server).thenAccept(joinInformation -> SwingUtilities.invokeLater(() -> {
                     join.setEnabled(true);
                     join.setText(I18n.get("tab.realms.join"));
-                    this.setServerAddressAndStartViaProxy(joinInformation, realmsService instanceof JavaRealmsService ? this.currentSelectedJavaVersion : BedrockProtocolVersion.BEDROCK_LATEST);
+                    this.setServerAddressAndStartViaProxy(joinInformation, this.currentSelectedJavaVersion);
                 })).exceptionally(e -> {
                     final Throwable cause = e.getCause();
                     SwingUtilities.invokeLater(() -> {
                         join.setEnabled(true);
                         join.setText(I18n.get("tab.realms.join"));
-                        if (realmsService instanceof JavaRealmsService javaRealmsService && cause instanceof RealmsRequestException realmsRequestException && realmsRequestException.getErrorCode() == RealmsRequestException.ERROR_TOS_NOT_ACCEPTED) {
+                        if (cause instanceof RealmsRequestException realmsRequestException && realmsRequestException.getErrorCode() == RealmsRequestException.ERROR_TOS_NOT_ACCEPTED) {
                             final int chosen = JOptionPane.showConfirmDialog(this.viaProxyWindow, I18n.get("tab.realms.accept_tos", "https://aka.ms/MinecraftRealmsTerms"), "ViaProxy", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
                             if (chosen == JOptionPane.YES_OPTION) {
-                                javaRealmsService.acceptTosUnchecked();
+                                realmsService.acceptTosUnchecked();
                                 join.doClick(0);
                             }
-                        } else if (realmsService instanceof BedrockRealmsService bedrockRealmsService && cause instanceof RealmsRequestException realmsRequestException && realmsRequestException.getErrorCode() == RealmsRequestException.ERROR_TIMELINE_OPT_IN_REQUIRED) {
-                            bedrockRealmsService.updateWorldStorySettingsUnchecked(server, null, true);
-                            join.doClick(0);
                         } else {
                             Logger.LOGGER.error("Failed to join realm", cause);
                             ViaProxyWindow.showError(I18n.get("tab.realms.error_generic", cause.getMessage()));
@@ -261,11 +250,10 @@ public class RealmsTab extends UITab {
                 generalTab.stateButton.doClick(0); // Stop the running proxy
             }
 
-            switch (joinInformation.getNetworkProtocol()) {
-                case RealmsJoinInformation.PROTOCOL_DEFAULT -> generalTab.serverAddress.setText(joinInformation.getAddress());
-                case RealmsJoinInformation.PROTOCOL_NETHERNET -> generalTab.serverAddress.setText("nethernet-xbox://" + joinInformation.getAddress());
-                case RealmsJoinInformation.PROTOCOL_NETHERNET_JSONRPC -> generalTab.serverAddress.setText("nethernet-xbox-json-rpc://" + joinInformation.getAddress());
-                default -> throw new IllegalArgumentException("Unknown realms network protocol: " + joinInformation.getNetworkProtocol());
+            if (joinInformation.getNetworkProtocol().equals(RealmsJoinInformation.PROTOCOL_DEFAULT)) {
+                generalTab.serverAddress.setText(joinInformation.getAddress());
+            } else {
+                throw new IllegalArgumentException("Unknown realms network protocol: " + joinInformation.getNetworkProtocol());
             }
 
             generalTab.serverVersion.setSelectedItem(version);

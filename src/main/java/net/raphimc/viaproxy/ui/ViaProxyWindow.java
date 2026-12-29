@@ -44,7 +44,7 @@ public class ViaProxyWindow extends JFrame {
     public static final int BORDER_PADDING = 10;
     public static final int BODY_BLOCK_PADDING = 10;
 
-    public final JTabbedPane contentPane = new JTabbedPane();
+    public final JTabbedPane contentPane = new JTabbedPane(JTabbedPane.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
     private final List<UITab> tabs = new ArrayList<>();
 
     public final GeneralTab generalTab = new GeneralTab(this);
