@@ -72,13 +72,13 @@ public class AddressUtil {
         if (address instanceof DomainSocketAddress domainSocketAddress) {
             return "unix://" + domainSocketAddress.path();
         } else if (address instanceof NetherNetLanAddress netherNetAddress) {
-            return "nethernet-lan://" + netherNetAddress.getHostString() + ":" + netherNetAddress.getPort();
+            return "nethernet-lan://" + HostAndPort.fromParts(netherNetAddress.getHostString(), netherNetAddress.getPort());
         } else if (address instanceof NetherNetXboxAddress netherNetAddress) {
             return "nethernet-xbox://" + netherNetAddress;
         } else if (address instanceof NetherNetXboxJsonRpcAddress netherNetAddress) {
-            return "nethernet-xbox-rpc://" + netherNetAddress;
+            return "nethernet-xbox-json-rpc://" + netherNetAddress;
         } else if (address instanceof InetSocketAddress inetSocketAddress) {
-            return inetSocketAddress.getHostString() + ":" + inetSocketAddress.getPort();
+            return HostAndPort.fromParts(inetSocketAddress.getHostString(), inetSocketAddress.getPort()).toString();
         } else {
             return address.toString();
         }
