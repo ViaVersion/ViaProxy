@@ -120,7 +120,6 @@ public class ProtocolTranslator {
             config.putIfAbsent("1_13-tab-complete-delay", 5);
             config.putIfAbsent("no-delay-shield-blocking", true);
             config.putIfAbsent("handle-invalid-item-count", true);
-            config.putIfAbsent("send-player-details", false);
             config.putIfAbsent("backup-nested-items", true);
             config.putIfAbsent("ignore-1_20_5-1_21_4-click-items", false);
             final Map<String, Object> packetLimiter = (Map<String, Object>) config.computeIfAbsent("packet-limiter", k -> new LinkedHashMap<>());

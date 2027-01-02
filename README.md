@@ -75,11 +75,18 @@ where ``/path/to/run`` is the path where the ViaProxy data should be stored and 
 ### Configuring the protocol translation
 To change ViaProxy settings you can check out the ``viaproxy.yml`` config file. Most of the settings here are also configurable via the GUI.  
 To change the protocol translation settings you can check out the Via* library config files:
-- viaversion.yml (ViaVersion)
-- viabackwards.yml (ViaBackwards)
-- viarewind.yml (ViaRewind)
-- vialegacy.yml (ViaLegacy)
-- viaaprilfools.yml (ViaAprilFools)
+- ``viaversion.yml`` (ViaVersion)
+- ``viabackwards.yml`` (ViaBackwards)
+- ``viarewind.yml`` (ViaRewind)
+- ``vialegacy.yml`` (ViaLegacy)
+- ``viaaprilfools.yml`` (ViaAprilFools)
+
+ViaProxy shares version information when a player joins a server. Both options are enabled by default in ``viaversion.yml``:
+
+- ``send-player-details``: If enabled, ViaProxy will send the native player version to the server on connect via a plugin message.
+- ``send-server-details``: If enabled, ViaProxy will send the native server version to a player on connect via a plugin message.
+
+See the [ViaVersion wiki](https://github.com/ViaVersion/ViaVersion/wiki/Server-and-Player-Details-Protocol) for more information about these options.
 
 ### Developer Plugin API
 ViaProxy has a plugin API which allows you to extend and modify the behavior of ViaProxy.  
